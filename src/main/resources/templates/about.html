@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - CodeT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #090c10;
+            --bg-card: #12161f;
+            --bg-input: #0d1117;
+            --border-subtle: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent: #38bdf8;
+            --accent-hover: #7dd3fc;
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(9, 12, 16, 0.95);
+            backdrop-filter: blur(8px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-family: var(--font-mono);
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .logo span { color: var(--accent); }
+
+        .nav-links { display: flex; gap: 32px; align-items: center; }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--text-primary); }
+        .nav-links a.active { color: var(--accent); }
+
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-badge {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .lang-toggle {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            transition: all 0.2s;
+        }
+        .lang-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+        .content {
+            flex: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 80px 20px;
+        }
+
+        .page-header { margin-bottom: 60px; }
+        .page-header h1 {
+            font-size: 40px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 16px;
+        }
+        .page-header p {
+            font-size: 18px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 60px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 32px;
+            transition: border-color 0.2s;
+        }
+        .feature-card:hover { border-color: var(--accent); }
+
+        .feature-icon {
+            font-family: var(--font-mono);
+            color: var(--accent);
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .feature-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .footer {
+            padding: 24px 40px;
+            border-top: 1px solid var(--border-subtle);
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: rgba(9, 12, 16, 0.95);
+        }
+
+        @media (max-width: 768px) {
+            .page-header h1 { font-size: 28px; }
+            .navbar { padding: 16px 20px; }
+            .nav-links { gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="logo">Code<span>T</span></a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/about" class="active">About</a>
+        <a href="/contact">Contact</a>
+        <a href="/upload" sec:authorize="isAuthenticated()">Analyze</a>
+        <a href="/profile" sec:authorize="isAuthenticated()">Profile</a>
+        <a href="/login" sec:authorize="!isAuthenticated()">Sign In</a>
+        <div class="nav-user" sec:authorize="isAuthenticated()">
+            <span class="user-badge" sec:authentication="name">user</span>
+        </div>
+        <button class="lang-toggle" id="langBtn">RU</button>
+    </div>
+</nav>
+
+<main class="content">
+    <div class="page-header">
+        <h1 data-i18n="title">About CodeT</h1>
+        <p data-i18n="subtitle">CodeT is an intelligent platform designed to visualize, analyze, and optimize software architecture. We turn raw source code into clear, interactive dependency graphs.</p>
+    </div>
+
+    <div class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-icon">&lt;parser /&gt;</div>
+            <h3 data-i18n="f1_title">Deep Code Parsing</h3>
+            <p data-i18n="f1_desc">We analyze Java, C#, and other languages at the AST level, extracting classes, methods, and complex relationships without executing the code.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">{ graph }</div>
+            <h3 data-i18n="f2_title">Visual Architecture</h3>
+            <p data-i18n="f2_desc">See your microservices, modules, and classes as an interactive graph. Understand data flow and structural bottlenecks at a glance.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">[ ai ]</div>
+            <h3 data-i18n="f3_title">AI-Powered Insights</h3>
+            <p data-i18n="f3_desc">Our integrated AI explains architectural decisions, highlights anti-patterns, and suggests refactoring strategies based on your codebase.</p>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    © 2026 CodeT. Built for developers.
+</footer>
+
+<script>
+    const translations = {
+        en: {
+            title: "About CodeT",
+            subtitle: "CodeT is an intelligent platform designed to visualize, analyze, and optimize software architecture. We turn raw source code into clear, interactive dependency graphs.",
+            f1_title: "Deep Code Parsing",
+            f1_desc: "We analyze Java, C#, and other languages at the AST level, extracting classes, methods, and complex relationships without executing the code.",
+            f2_title: "Visual Architecture",
+            f2_desc: "See your microservices, modules, and classes as an interactive graph. Understand data flow and structural bottlenecks at a glance.",
+            f3_title: "AI-Powered Insights",
+            f3_desc: "Our integrated AI explains architectural decisions, highlights anti-patterns, and suggests refactoring strategies based on your codebase."
+        },
+        ru: {
+            title: "О проекте CodeT",
+            subtitle: "CodeT — это интеллектуальная платформа для визуализации, анализа и оптимизации архитектуры ПО. Мы превращаем исходный код в понятные интерактивные графы зависимостей.",
+            f1_title: "Глубокий парсинг кода",
+            f1_desc: "Мы анализируем Java, C# и другие языки на уровне AST, извлекая классы, методы и сложные связи без необходимости компиляции и запуска кода.",
+            f2_title: "Визуальная архитектура",
+            f2_desc: "Представляйте микросервисы, модули и классы в виде интерактивного графа. Понимайте потоки данных и узкие места структуры с первого взгляда.",
+            f3_title: "Аналитика на базе ИИ",
+            f3_desc: "Наш встроенный ИИ объясняет архитектурные решения, выделяет антипаттерны и предлагает стратегии рефакторинга на основе вашей кодовой базы."
+        }
+    };
+
+    let currentLang = 'en';
+    const langBtn = document.getElementById('langBtn');
+
+    function updateText() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (translations[currentLang][key]) {
+                el.textContent = translations[currentLang][key];
+            }
+        });
+        langBtn.textContent = currentLang === 'en' ? 'RU' : 'EN';
+    }
+
+    langBtn.addEventListener('click', () => {
+        currentLang = currentLang === 'en' ? 'ru' : 'en';
+        updateText();
+    });
+</script>
+
+</body>
+</html>

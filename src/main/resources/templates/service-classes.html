@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${service.name} + ' - CodeT'">Service - CodeT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #000;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 20px 40px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: #8b949e;
+            border-bottom: 1px solid #1e293b;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(12px);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .header span { color: #fff; font-weight: 600; }
+        .header a { color: #8b949e; text-decoration: none; }
+        .header a:hover { color: #fff; }
+
+        .layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: rgba(0, 0, 0, 0.95);
+            border-right: 1px solid #1e293b;
+            padding: 24px;
+            overflow-y: auto;
+            backdrop-filter: blur(12px);
+            flex-shrink: 0;
+            z-index: 5;
+        }
+
+        .sidebar h2 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .service-info {
+            margin-bottom: 24px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .service-info .name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #00d4ff;
+            text-shadow: 0 0 25px rgba(0, 212, 255, 0.6);
+        }
+
+        .service-info .meta {
+            font-size: 12px;
+            color: #8b949e;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1.8;
+        }
+
+        .class-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 24px;
+            max-height: 300px;
+        }
+
+        .class-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            text-decoration: none;
+            color: #e6edf3;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .class-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: #00d4ff;
+            transform: translateX(4px);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .class-item .type {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: rgba(0, 212, 255, 0.15);
+            color: #00d4ff;
+            font-weight: 500;
+        }
+
+        .legend {
+            padding-top: 16px;
+            border-top: 1px solid #1e293b;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            font-size: 11px;
+            color: #8b949e;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            box-shadow: 0 0 12px currentColor, 0 0 24px currentColor;
+            flex-shrink: 0;
+        }
+
+        .legend-line {
+            width: 24px;
+            height: 3px;
+            border-radius: 2px;
+            box-shadow: 0 0 10px currentColor;
+            flex-shrink: 0;
+        }
+
+        #graph-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            min-height: 0;
+        }
+
+        #starfield, #particle-canvas {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        #starfield { z-index: 0; }
+        #particle-canvas { z-index: 2; }
+
+        #cy {
+            width: 100%;
+            height: 100%;
+            display: block;
+            position: relative;
+            z-index: 1;
+        }
+
+        .graph-hint {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #8b949e;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            pointer-events: none;
+            backdrop-filter: blur(12px);
+            z-index: 10;
+        }
+
+        .node-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: #fff;
+            pointer-events: none;
+            z-index: 100;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <a href="/profile">Profile</a> /
+    <a th:href="@{'/project/' + ${project.id}}" th:text="${project.name}">Project</a> /
+    <span th:text="${service.name}">Service</span>
+</div>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="service-info">
+            <h2>// service</h2>
+            <div class="name" th:text="${service.name}">Service Name</div>
+            <div class="meta">
+                <div>Technology: <span th:text="${service.technology}">java</span></div>
+                <div>Files: <span th:text="${service.files.size()}">0</span></div>
+            </div>
+        </div>
+
+        <div class="class-list">
+            <h2>// classes</h2>
+            <th:block th:each="file : ${service.files}">
+                <th:block th:each="cls : ${file.classes}">
+                    <a th:href="@{'/project/' + ${project.id} + '/class/' + ${cls.id}}" class="class-item">
+                        <span th:text="${cls.className}">ClassName</span>
+                        <span class="type" th:text="${cls.type}">class</span>
+                    </a>
+                </th:block>
+            </th:block>
+        </div>
+
+        <div class="legend">
+            <h2>// legend</h2>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #ff00ff; color: #ff00ff;"></div>
+                <span>Controller</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #00ffff; color: #00ffff;"></div>
+                <span>Service</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #ff6b9d; color: #ff6b9d;"></div>
+                <span>Repository</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #4dabf7; color: #4dabf7;"></div>
+                <span>DTO / Config</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #51cf66; color: #51cf66;"></div>
+                <span>Entity</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #ff6b6b; color: #ff6b6b;"></div>
+                <span>Exception</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #ffd43b; color: #ffd43b;"></div>
+                <span>Mapper / Event</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background: #868e96; color: #868e96;"></div>
+                <span>Other / Test</span>
+            </div>
+            <div class="legend-item" style="margin-top: 12px;">
+                <div class="legend-line" style="background: #3fb950; color: #3fb950;"></div>
+                <span>Extends</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #f0883e; color: #f0883e;"></div>
+                <span>Implements</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line" style="background: #4dabf7; color: #4dabf7;"></div>
+                <span>Uses</span>
+            </div>
+        </div>
+    </aside>
+
+    <div id="graph-container">
+        <canvas id="starfield"></canvas>
+        <canvas id="particle-canvas"></canvas>
+        <div id="cy"></div>
+        <div class="node-tooltip" id="tooltip"></div>
+        <div class="graph-hint">Click class to view code · Scroll to zoom · Drag to pan</div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const nodes = /*[[${nodes}]]*/ [];
+    const edges = /*[[${edges}]]*/ [];
+
+    // === Звёздное небо ===
+    const starCanvas = document.getElementById('starfield');
+    const starCtx = starCanvas.getContext('2d');
+    let stars = [];
+
+    function initStars() {
+        starCanvas.width = starCanvas.offsetWidth;
+        starCanvas.height = starCanvas.offsetHeight;
+        stars = [];
+        const count = Math.floor((starCanvas.width * starCanvas.height) / 3500);
+        for (let i = 0; i < count; i++) {
+            stars.push({
+                x: Math.random() * starCanvas.width,
+                y: Math.random() * starCanvas.height,
+                r: Math.random() * 1.3 + 0.3,
+                alpha: Math.random() * 0.8 + 0.2,
+                speed: Math.random() * 0.03 + 0.01,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+    }
+
+    function drawStars() {
+        starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+        const t = Date.now() / 1000;
+        stars.forEach(s => {
+            const twinkle = 0.5 + 0.5 * Math.sin(t * s.speed * 10 + s.phase);
+            starCtx.beginPath();
+            starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            starCtx.fillStyle = `rgba(200, 220, 255, ${s.alpha * twinkle})`;
+            starCtx.shadowBlur = 5;
+            starCtx.shadowColor = 'rgba(150, 200, 255, 0.9)';
+            starCtx.fill();
+        });
+        requestAnimationFrame(drawStars);
+    }
+
+    initStars();
+    drawStars();
+    window.addEventListener('resize', initStars);
+
+    // === Данные графа ===
+    const elements = [];
+
+    if (nodes && nodes.length > 0) {
+        nodes.forEach(n => {
+            elements.push({
+                data: {
+                    id: n.id,
+                    label: n.label,
+                    type: n.type,
+                    category: n.category || 'default',
+                    url: n.url
+                }
+            });
+        });
+    }
+
+    if (edges && edges.length > 0) {
+        edges.forEach(e => {
+            elements.push({
+                data: { id: e.from + '-' + e.to, source: e.from, target: e.to, type: e.type }
+            });
+        });
+    }
+
+    if (elements.length === 0) {
+        document.getElementById('cy').innerHTML = '<div style="color: #8b949e; text-align: center; padding: 40px;">No data available</div>';
+    } else {
+        const cy = cytoscape({
+            container: document.getElementById('cy'),
+            elements: elements,
+            wheelSensitivity: 0.3,
+            userPanningEnabled: true,
+            userZoomingEnabled: true,
+            boxSelectionEnabled: false,
+            autoungrabify: false,
+            autolock: false,
+            style: [
+                // Базовый стиль — ВСЕГДА белый текст и белая рамка
+                {
+                    selector: 'node',
+                    style: {
+                        'label': 'data(label)',
+                        'color': '#ffffff',
+                        'font-size': '13px',
+                        'font-family': 'JetBrains Mono',
+                        'font-weight': 'bold',
+                        'text-valign': 'bottom',
+                        'text-halign': 'center',
+                        'text-margin-y': 18,
+                        'text-background-color': 'rgba(0, 0, 0, 0.95)',
+                        'text-background-opacity': 1,
+                        'text-background-shape': 'roundrectangle',
+                        'text-background-padding': '5px 10px',
+                        'text-border-color': 'rgba(255, 255, 255, 0.5)',
+                        'text-border-width': 1,
+                        'text-border-opacity': 1,
+                        'width': 38,
+                        'height': 38,
+                        'shape': 'ellipse',
+                        'border-width': 2,
+                        'border-color': '#ffffff',
+                        'background-opacity': 1,
+                        'shadow-blur': 60,
+                        'shadow-color': 'data(color)',
+                        'shadow-opacity': 1
+                    }
+                },
+                // Только фон и свечение — текст остаётся белым
+                {
+                    selector: 'node[category="controller"]',
+                    style: {
+                        'background-color': '#ff00ff',
+                        'shadow-color': '#ff00ff',
+                        'shadow-blur': 75,
+                        'width': 48,
+                        'height': 48
+                    }
+                },
+                {
+                    selector: 'node[category="service"]',
+                    style: {
+                        'background-color': '#00ffff',
+                        'shadow-color': '#00ffff',
+                        'shadow-blur': 75,
+                        'width': 48,
+                        'height': 48
+                    }
+                },
+                {
+                    selector: 'node[category="repository"]',
+                    style: {
+                        'background-color': '#ff6b9d',
+                        'shadow-color': '#ff6b9d',
+                        'shadow-blur': 70
+                    }
+                },
+                {
+                    selector: 'node[category="dto"], node[category="config"]',
+                    style: {
+                        'background-color': '#4dabf7',
+                        'shadow-color': '#4dabf7',
+                        'shadow-blur': 60,
+                        'width': 32,
+                        'height': 32
+                    }
+                },
+                {
+                    selector: 'node[category="entity"]',
+                    style: {
+                        'background-color': '#51cf66',
+                        'shadow-color': '#51cf66',
+                        'shadow-blur': 65
+                    }
+                },
+                {
+                    selector: 'node[category="exception"]',
+                    style: {
+                        'background-color': '#ff6b6b',
+                        'shadow-color': '#ff6b6b',
+                        'shadow-blur': 65
+                    }
+                },
+                {
+                    selector: 'node[category="mapper"], node[category="filter"], node[category="event"]',
+                    style: {
+                        'background-color': '#ffd43b',
+                        'shadow-color': '#ffd43b',
+                        'shadow-blur': 65
+                    }
+                },
+                {
+                    selector: 'node[category="test"]',
+                    style: {
+                        'background-color': '#868e96',
+                        'shadow-color': '#868e96',
+                        'shadow-blur': 45,
+                        'opacity': 0.75,
+                        'width': 30,
+                        'height': 30
+                    }
+                },
+                {
+                    selector: 'node[category="default"]',
+                    style: {
+                        'background-color': '#94a3b8',
+                        'shadow-color': '#94a3b8',
+                        'shadow-blur': 55,
+                        'width': 32,
+                        'height': 32
+                    }
+                },
+                {
+                    selector: 'node[type="interface"]',
+                    style: {
+                        'shape': 'ellipse',
+                        'border-width': 3,
+                        'border-color': '#ffffff',
+                        'width': 42,
+                        'height': 42
+                    }
+                },
+                {
+                    selector: 'node[type="enum"]',
+                    style: {
+                        'background-color': '#f0883e',
+                        'shadow-color': '#f0883e',
+                        'shape': 'hexagon',
+                        'shadow-blur': 75,
+                        'width': 44,
+                        'height': 44
+                    }
+                },
+                {
+                    selector: 'node:hover',
+                    style: {
+                        'width': 58,
+                        'height': 58,
+                        'shadow-blur': 130,
+                        'border-width': 3,
+                        'z-index': 999
+                    }
+                },
+                {
+                    selector: 'edge',
+                    style: {
+                        'width': 1.5,
+                        'line-color': '#4dabf7',
+                        'target-arrow-color': '#4dabf7',
+                        'target-arrow-shape': 'triangle',
+                        'arrow-scale': 1.2,
+                        'curve-style': 'straight',
+                        'opacity': 0.85,
+                        'shadow-blur': 25,
+                        'shadow-color': '#4dabf7',
+                        'shadow-opacity': 1
+                    }
+                },
+                {
+                    selector: 'edge[type="extends"]',
+                    style: {
+                        'line-color': '#3fb950',
+                        'target-arrow-color': '#3fb950',
+                        'shadow-color': '#3fb950',
+                        'width': 2
+                    }
+                },
+                {
+                    selector: 'edge[type="implements"]',
+                    style: {
+                        'line-color': '#f0883e',
+                        'target-arrow-color': '#f0883e',
+                        'shadow-color': '#f0883e',
+                        'width': 2
+                    }
+                }
+            ],
+            layout: {
+                name: 'concentric',
+                animate: true,
+                animationDuration: 2000,
+                animationEasing: 'ease-out',
+                padding: 100,
+                minNodeSpacing: 100,
+                avoidOverlap: true,
+                spacingFactor: 1.8,
+                concentric: function(node) {
+                    return node.degree();
+                },
+                levelWidth: function(nodes) {
+                    return Math.max(1, nodes.maxDegree() / 3);
+                }
+            }
+        });
+
+        // === Tooltip ===
+        const tooltip = document.getElementById('tooltip');
+
+        cy.on('mouseover', 'node', function(evt) {
+            const node = evt.target;
+            const label = node.data('label');
+            const pos = node.position();
+            const renderedPos = cy.renderedPosition(pos);
+
+            tooltip.textContent = label;
+            tooltip.style.display = 'block';
+            tooltip.style.left = renderedPos.x + 'px';
+            tooltip.style.top = (renderedPos.y - 40) + 'px';
+            tooltip.style.transform = 'translate(-50%, -100%)';
+        });
+
+        cy.on('mouseout', 'node', function(evt) {
+            tooltip.style.display = 'none';
+        });
+
+        cy.on('tap', 'node', function(evt) {
+            const url = evt.target.data('url');
+            if (url) window.location.href = url;
+        });
+
+        // === Летающие частицы ===
+        const particleCanvas = document.getElementById('particle-canvas');
+        const pCtx = particleCanvas.getContext('2d');
+        let particles = [];
+
+        function initParticles() {
+            particleCanvas.width = particleCanvas.offsetWidth;
+            particleCanvas.height = particleCanvas.offsetHeight;
+            particles = [];
+
+            cy.edges().forEach((edge) => {
+                const type = edge.data('type');
+                let color = '#4dabf7';
+                if (type === 'extends') color = '#3fb950';
+                if (type === 'implements') color = '#f0883e';
+
+                const count = 1 + Math.floor(Math.random() * 2);
+                for (let j = 0; j < count; j++) {
+                    particles.push({
+                        edge: edge,
+                        progress: Math.random(),
+                        speed: 0.002 + Math.random() * 0.003,
+                        color: color,
+                        size: 2 + Math.random() * 2,
+                        trail: []
+                    });
+                }
+            });
+        }
+
+        function hexToRgb(hex) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return { r, g, b };
+        }
+
+        function drawParticles() {
+            pCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+
+            particles.forEach(p => {
+                p.progress += p.speed;
+                if (p.progress > 1) p.progress = 0;
+
+                const source = p.edge.source();
+                const target = p.edge.target();
+                const sourcePos = source.renderedPosition();
+                const targetPos = target.renderedPosition();
+
+                const x = sourcePos.x + (targetPos.x - sourcePos.x) * p.progress;
+                const y = sourcePos.y + (targetPos.y - sourcePos.y) * p.progress;
+
+                p.trail.push({ x, y, alpha: 1 });
+                if (p.trail.length > 8) p.trail.shift();
+
+                const rgb = hexToRgb(p.color);
+
+                p.trail.forEach((t, i) => {
+                    t.alpha -= 0.12;
+                    if (t.alpha > 0) {
+                        pCtx.beginPath();
+                        pCtx.arc(t.x, t.y, p.size * (i / p.trail.length), 0, Math.PI * 2);
+                        pCtx.fillStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${t.alpha * 0.6})`;
+                        pCtx.shadowBlur = 10;
+                        pCtx.shadowColor = p.color;
+                        pCtx.fill();
+                    }
+                });
+
+                pCtx.beginPath();
+                pCtx.arc(x, y, p.size, 0, Math.PI * 2);
+                pCtx.fillStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 1)`;
+                pCtx.shadowBlur = 15;
+                pCtx.shadowColor = p.color;
+                pCtx.fill();
+            });
+
+            requestAnimationFrame(drawParticles);
+        }
+
+        cy.one('layoutstop', function() {
+            cy.fit(null, 150);
+            initParticles();
+            drawParticles();
+
+            function pulse() {
+                cy.nodes().forEach((node, i) => {
+                    const cat = node.data('category');
+                    const baseBlur = (cat === 'controller' || cat === 'service') ? 75 : 60;
+                    setTimeout(() => {
+                        node.animate({
+                            style: { 'shadow-blur': baseBlur + 50 }
+                        }, { duration: 1400, easing: 'ease-in-out' });
+                        setTimeout(() => {
+                            node.animate({
+                                style: { 'shadow-blur': baseBlur }
+                            }, { duration: 1400, easing: 'ease-in-out' });
+                        }, 1400);
+                    }, i * 80);
+                });
+            }
+
+            setTimeout(pulse, 2000);
+            setInterval(pulse, 4500);
+        });
+
+        window.addEventListener('resize', () => {
+            initParticles();
+        });
+    }
+</script>
+
+</body>
+</html>

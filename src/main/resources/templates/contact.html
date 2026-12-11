@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact - CodeT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #090c10;
+            --bg-card: #12161f;
+            --bg-input: #0d1117;
+            --border-subtle: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent: #38bdf8;
+            --accent-hover: #7dd3fc;
+            --font-ui: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(9, 12, 16, 0.95);
+            backdrop-filter: blur(8px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-family: var(--font-mono);
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .logo span { color: var(--accent); }
+
+        .nav-links { display: flex; gap: 32px; align-items: center; }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--text-primary); }
+        .nav-links a.active { color: var(--accent); }
+
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-badge {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .content {
+            flex: 1;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 60px 20px;
+            width: 100%;
+        }
+
+        .content h1 {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+        }
+
+        .content .subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 48px;
+        }
+
+        .contact-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .contact-card .label {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .contact-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .contact-row:last-child { border-bottom: none; }
+
+        .contact-row .key {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .contact-row .value {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .contact-row .value a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .contact-row .value a:hover { text-decoration: underline; }
+
+        .credits {
+            margin-top: 48px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .credits h2 {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        .credit-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .credit-item:last-child { border-bottom: none; }
+
+        .credit-item .name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .credit-item .role {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .credit-item .tag {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .footer {
+            padding: 24px 40px;
+            border-top: 1px solid var(--border-subtle);
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: rgba(9, 12, 16, 0.95);
+        }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 16px 20px; }
+            .content h1 { font-size: 28px; }
+            .contact-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="logo">Code<span>T</span></a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/about">About</a>
+        <a href="/contact" class="active">Contact</a>
+        <a href="/upload" sec:authorize="isAuthenticated()">Analyze</a>
+        <a href="/profile" sec:authorize="isAuthenticated()">Profile</a>
+        <a href="/login" sec:authorize="!isAuthenticated()">Sign In</a>
+        <div class="nav-user" sec:authorize="isAuthenticated()">
+            <span class="user-badge" sec:authentication="name">user</span>
+        </div>
+    </div>
+</nav>
+
+<main class="content">
+    <h1>Get in touch</h1>
+    <p class="subtitle">Questions, bug reports, or partnership proposals? Reach out through the channels below.</p>
+
+    <div class="contact-card">
+        <div class="label">// direct contact</div>
+        <div class="contact-row">
+            <span class="key">Author</span>
+            <span class="value">Malashenko Mikhail</span>
+        </div>
+        <div class="contact-row">
+            <span class="key">Email</span>
+            <span class="value"><a href="mailto:misha@codet.dev">misha@codet.dev</a></span>
+        </div>
+        <div class="contact-row">
+            <span class="key">Location</span>
+            <span class="value">Belarus</span>
+        </div>
+        <div class="contact-row">
+            <span class="key">Response time</span>
+            <span class="value">Within 48 hours</span>
+        </div>
+    </div>
+
+    <div class="credits">
+        <h2>// built by</h2>
+        <div class="credit-item">
+            <div>
+                <div class="name">Malashenko Mikhail Alexandrovich</div>
+                <div class="role">Founder, full-stack developer, product owner</div>
+            </div>
+            <span class="tag">human</span>
+        </div>
+        <div class="credit-item">
+            <div>
+                <div class="name">Qwen (by Alibaba Cloud)</div>
+                <div class="role">AI assistant — architecture, code, design, and endless patience</div>
+            </div>
+            <span class="tag">ai</span>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    © 2026 CodeT. Built for developers.
+</footer>
+
+</body>
+</html>
