@@ -4,8 +4,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-#projects
-/uploads
+
 
 
 ### STS ###
@@ -35,3 +34,4 @@ build/
 
 ### VS Code ###
 .vscode/
+/uploads/
