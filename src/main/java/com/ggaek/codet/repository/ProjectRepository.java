@@ -7,4 +7,6 @@ import java.util.List;
 public interface ProjectRepository extends JpaRepository<Project, Long> {
     List<Project> findByUserId(Long userId);
     boolean existsByUserIdAndName(Long userId, String name);
+    List<Project> findAllByOrderByCreatedAtDesc();
+    void deleteByUserId(Long userId);
 }
