@@ -3,8 +3,7 @@
 
 
 CodeT can:
--detect a type of project (service or monolith)
--find all .java classes
+-detect a type of project (service or monolith) \n-find all .java classes
 -find all relation between classes(implements, extends, use)
 -find all relation betwenn services (kafka/rabbit, http, gRPC)
 -detect and show what type class has(class or interface)
