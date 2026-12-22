@@ -3,22 +3,24 @@
 
 
 CodeT can:
--detect a type of project (service or monolith) \n-find all .java classes
--find all relation between classes(implements, extends, use)
--find all relation betwenn services (kafka/rabbit, http, gRPC)
--detect and show what type class has(class or interface)
--detect a logic function of classes (controller, dto, service, exception, entity, repositoty, mapper, config, other and so on)
--show real code of selected class
--store you own project in indexed storage (remote server)
+-detect a type of project (service or monolith); 
+-find all .java classes;
+-find all relation between classes(implements, extends, use);
+-find all relation betwenn services (kafka/rabbit, http, gRPC);
+-detect and show what type class has(class or interface);
+-detect a logic function of classes (controller, dto, service, exception, entity, repositoty, mapper, config, other and so on);
+-show real code of selected class;
+-store you own project in indexed storage (remote server).
 
-in the future:
--more programming language (c#, python, go, js, and so on)
--microservice archt as a main archt (now codeT it just a mono)
--m.b API for using in other projects
--AI analyzer
--AI helper
 
-codeTwin microservice project analyze in 4 part
+In the future:
+-more programming language (c#, python, go, js, and so on);
+-microservice archt as a main archt (now codeT it just a mono);
+-m.b API for using in other projects;
+-AI analyzer;
+-AI helper.
+
+CodeTwin microservice project analyze in 4 part
 
 1 part: load a zip file
 
@@ -36,4 +38,4 @@ codeTwin microservice project analyze in 4 part
 
 <img width="3200" height="1654" alt="image" src="https://github.com/user-attachments/assets/98156b70-0892-4ce8-8740-2ed78085dbb7" />
 
-
+and also user can check he's profile, read a "adout" page, "privace" and so on.
